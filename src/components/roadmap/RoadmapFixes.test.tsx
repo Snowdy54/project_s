@@ -115,7 +115,8 @@ describe('Roadmap, Home Mini-Map & Project CTA Fixes', () => {
     expect(container.querySelector('a[href="/roadmap/architecture"]')).not.toBeNull();
     expect(container.querySelector('a[href="/roadmap/mobile"]')).not.toBeNull();
 
-    expect(resolveRoadmapTrack('backend').backendId).toBe(2);
+    expect(resolveRoadmapTrack('backend').backendId).toBe(1);
+    expect(resolveRoadmapTrack('frontend').backendId).toBe(2);
     expect(resolveRoadmapTrack('ui-ux').info.title).toBe('UI/UX Дизайн');
     expect(resolveRoadmapTrack(undefined).id).toBe('frontend');
   });

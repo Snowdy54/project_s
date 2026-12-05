@@ -56,27 +56,31 @@ const folderCards = [
 const specialtyCards = [
   {
     id: 1,
-    title: 'Data Scientist',
-    desc: 'Извлекай знания из данных\nи строй ML-модели',
-    icon: '/icons/data-scientist.png',
+    title: 'Backend-разработчик',
+    desc: 'Проектируй API, базы данных\nи высоконагруженные сервисы',
+    icon: '/icons/data-scientist.png', // замени на иконку backend, если она есть в public/icons/
+    path: '/roadmap/backend',
   },
   {
     id: 2,
     title: 'Frontend-разработчик',
     desc: 'Воплощай дизайн в код: быстро,\nкрасиво, функционально',
     icon: '/icons/frontend.png',
+    path: '/roadmap/frontend',
   },
   {
     id: 3,
     title: 'UX/UI-дизайнер',
     desc: 'Создавай цифровые продукты,\nкоторыми приятно пользоваться',
     icon: '/icons/ui-ux.png',
+    path: '/roadmap/ui-ux',
   },
   {
     id: 4,
     title: 'Product Manager',
     desc: 'Соединяй бизнес, пользователей\nи команду разработки',
     icon: '/icons/product-manager.png',
+    path: '/roadmap/product-manager',
   },
 ];
 
@@ -224,7 +228,7 @@ export const HomePage: React.FC = () => {
 
                 <div className="pt-3 w-full flex justify-center">
                   <Link
-                    to="/roadmap"
+                    to={card.path}
                     className="inline-flex items-center group w-full max-w-[310px] h-[52px] xl:h-[54px] cursor-pointer"
                   >
                     <span className="flex-1 h-full bg-[#DDD2FD] group-hover:bg-[#D1C3FC] text-black text-[15px] xl:text-[16px] font-bold flex items-center justify-center px-4 rounded-full transition shadow-sm">

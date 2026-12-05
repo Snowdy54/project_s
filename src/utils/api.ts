@@ -192,3 +192,21 @@ export function removeFavoriteRoadmap(roadmapId: number): Promise<{ status: stri
     method: 'DELETE',
   });
 }
+
+export interface BackendRoadmapSummary {
+  id: number;
+  title: string;
+  short_description: string;
+  is_favorite: boolean;
+  tags: string[];
+}
+
+export function fetchRoadmaps(): Promise<BackendRoadmapSummary[]> {
+  return apiFetch<BackendRoadmapSummary[]>('/roadmaps');
+}
+
+export function addFavoriteRoadmap(roadmapId: number): Promise<{ status: string }> {
+  return apiFetch(`/roadmaps/${roadmapId}/favorite`, {
+    method: 'POST',
+  });
+}

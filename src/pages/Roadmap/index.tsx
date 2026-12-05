@@ -14,7 +14,14 @@ import { RoadmapFooterRecommendations } from '../../components/roadmap/RoadmapFo
 import { Footer } from '../../components/layout/Footer';
 
 import { STORAGE_KEYS, getStorageItem, setStorageItem, getAuthToken } from '../../utils/storage';
-import { fetchRoadmapById, updateSkillStatus, type BackendRoadmapNode } from '../../utils/api';
+import {
+  fetchRoadmapById,
+  fetchRoadmaps,
+  addFavoriteRoadmap,
+  removeFavoriteRoadmap,
+  updateSkillStatus,
+  type BackendRoadmapNode,
+} from '../../utils/api';
 
 function buildInitialFrontendNodes(): SkillNodeData[] {
   const saved = getStorageItem<SkillNodeData[] | null>(STORAGE_KEYS.ROADMAP_NODES, null);
@@ -62,7 +69,9 @@ const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
     getStorageItem(STORAGE_KEYS.AUTH, true)
   );
   const [showAuthWarning, setShowAuthWarning] = useState<boolean>(false);
-  const backendSkillIdMapRef = useRef<Map<string, number>>(new Map());
+  const [isFavorite, setIsFavorite] = useState<boolean>(false);
+  const [isFavoriteLoading, setIsFavoriteLoading] = useState<boolean>(false);
+  const backendSkillIdMapRef = useRef>(new Map());
 
   // Синхронизация статуса авторизации при переключении между вкладками
   useEffect(() => {
@@ -93,14 +102,24 @@ const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
     }
   }, [nodes, isFrontendTrack]);
 
-  // Синхронизация узлов и статусов с Go API (/api/roadmaps/{id})
+  // Синхронизация узлов, статусов и избранного с Go API
   useEffect(() => {
     if (!track.backendId) return;
     let cancelled = false;
     (async () => {
       try {
-        const details = await fetchRoadmapById(track.backendId!);
-        if (cancelled || !details?.nodes?.length) return;
+        const [details, roadmapsList] = await Promise.all([
+          fetchRoadmapById(track.backendId!),
+          fetchRoadmaps().catch(() => []),
+        ]);
+        if (cancelled) return;
+
+        const summary = roadmapsList.find((r) => r.id === track.backendId);
+        if (summary) {
+          setIsFavorite(summary.is_favorite);
+        }
+
+        if (!details?.nodes?.length) return;
 
         if (isFrontendTrack) {
           const backendByName = new Map(
@@ -155,19 +174,45 @@ const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
       ? 'Продвинутый'
       : 'Углубленный';
 
+  const handleToggleFavorite = async () => {
+    if (!isAuthorized || !getAuthToken()) {
+      setShowAuthWarning(true);
+      return;
+    }
+    if (!track.backendId || isFavoriteLoading) return;
+
+    setIsFavoriteLoading(true);
+    try {
+      if (isFavorite) {
+        await removeFavoriteRoadmap(track.backendId);
+        setIsFavorite(false);
+      } else {
+        await addFavoriteRoadmap(track.backendId);
+        setIsFavorite(true);
+      }
+    } catch {
+      // Оставляем прежнее состояние при ошибке сервера
+    } finally {
+      setIsFavoriteLoading(false);
+    }
+  };
+
   const handleStatusChange = (nodeId: string, newStatus: NodeStatus) => {
     if (!isAuthorized) {
       setShowAuthWarning(true);
       return;
     }
 
-    let finalStatus: NodeStatus = newStatus;
+    const currentNode = nodes.find((n) => n.id === nodeId);
+    if (!currentNode) return;
+
+    const finalStatus: NodeStatus =
+      currentNode.status === newStatus ? 'not_started' : newStatus;
+
     setNodes((prevNodes) =>
       prevNodes.map((n) => {
         if (n.id === nodeId) {
-          const updatedStatus = n.status === newStatus ? 'not_started' : newStatus;
-          finalStatus = updatedStatus;
-          const updatedNode = { ...n, status: updatedStatus };
+          const updatedNode = { ...n, status: finalStatus };
           if (selectedNode && selectedNode.id === nodeId) {
             setSelectedNode(updatedNode);
           }
@@ -202,6 +247,10 @@ const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
           progressPercent={progressPercent}
           currentLevel={currentLevel}
           isAuthorized={isAuthorized}
+          isFavorite={isFavorite}
+          canFavorite={Boolean(track.backendId)}
+          isFavoriteLoading={isFavoriteLoading}
+          onToggleFavorite={handleToggleFavorite}
           onExportPDF={handleExportPDF}
         />
 

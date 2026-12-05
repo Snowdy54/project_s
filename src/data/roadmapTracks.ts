@@ -7,45 +7,52 @@ export interface TrackConfig {
   info: RoadmapDirectionInfo;
 }
 
+const backendDirectionInfo: RoadmapDirectionInfo = {
+  title: 'Backend-разработчик (Go)',
+  description: {
+    overview: 'Проектирование серверной логики, баз данных и отказоустойчивых API.',
+    requiredSkills: [
+      'Go / Node.js / Python, REST API, SQL (PostgreSQL)',
+      'Docker, контейнеризация, кэширование (Redis)',
+      'Авторизация (JWT/OAuth), тестирование и архитектура БД',
+    ],
+    typicalTasks: [
+      'Разработка микросервисов, проектирование схем БД, интеграция внешних API.',
+    ],
+  },
+  aiImpact: [
+    'ИИ ускоряет генерацию SQL-миграций, шаблонного кода и тестов, но архитектура безопасности и оптимизация запросов остаются за инженером.',
+  ],
+  relatedDirections: [
+    { title: 'Frontend-разработчик', path: '/roadmap/frontend' },
+    { title: 'DevOps-инженер', path: '/roadmap/devops' },
+  ],
+};
+
 export const ROADMAP_TRACKS: Record<string, TrackConfig> = {
   frontend: {
     id: 'frontend',
-    backendId: 1,
+    backendId: 2,
     info: frontendDirectionInfo,
   },
-  '1': {
+  '2': {
     id: 'frontend',
-    backendId: 1,
+    backendId: 2,
     info: frontendDirectionInfo,
   },
   backend: {
     id: 'backend',
-    backendId: 2,
-    info: {
-      title: 'Backend-разработчик',
-      description: {
-        overview: 'Проектирование серверной логики, баз данных и отказоустойчивых API.',
-        requiredSkills: [
-          'Go / Node.js / Python, REST API, SQL (PostgreSQL)',
-          'Docker, контейнеризация, кэширование (Redis)',
-          'Авторизация (JWT/OAuth), тестирование и архитектура БД',
-        ],
-        typicalTasks: [
-          'Разработка микросервисов, проектирование схем БД, интеграция внешних API.',
-        ],
-      },
-      aiImpact: [
-        'ИИ ускоряет генерацию SQL-миграций, шаблонного кода и тестов, но архитектура безопасности и оптимизация запросов остаются за инженером.',
-      ],
-      relatedDirections: [
-        { title: 'Frontend-разработчик', path: '/roadmap' },
-        { title: 'DevOps-инженер', path: '/roadmap/devops' },
-      ],
-    },
+    backendId: 1,
+    info: backendDirectionInfo,
+  },
+  '1': {
+    id: 'backend',
+    backendId: 1,
+    info: backendDirectionInfo,
   },
   'backend-node': {
     id: 'backend-node',
-    backendId: 2,
+    backendId: 1,
     info: {
       title: 'Backend Node.js',
       description: {
@@ -63,7 +70,7 @@ export const ROADMAP_TRACKS: Record<string, TrackConfig> = {
         'ИИ помогает быстро писать CRUD-сервисы и схемы валидации, но построение надежной архитектуры остается ключевым навыком.',
       ],
       relatedDirections: [
-        { title: 'Frontend-разработчик', path: '/roadmap' },
+        { title: 'Frontend-разработчик', path: '/roadmap/frontend' },
         { title: 'Fullstack-разработчик', path: '/roadmap/fullstack' },
       ],
     },
@@ -87,7 +94,55 @@ export const ROADMAP_TRACKS: Record<string, TrackConfig> = {
         'Генеративные инструменты ускоряют поиск референсов и прототипирование, но эмпатия к пользователю и логика продукта не заменимы.',
       ],
       relatedDirections: [
-        { title: 'Frontend-разработчик', path: '/roadmap' },
+        { title: 'Frontend-разработчик', path: '/roadmap/frontend' },
+        { title: 'Product Manager', path: '/roadmap/product-manager' },
+      ],
+    },
+  },
+  'product-manager': {
+    id: 'product-manager',
+    info: {
+      title: 'Product Manager',
+      description: {
+        overview: 'Управление продуктом на стыке бизнеса, пользовательских потребностей и команды разработки.',
+        requiredSkills: [
+          'CustDev, продуктовые метрики, юнит-экономика',
+          'Приоритизация бэклога, A/B-тестирование, roadmap-планирование',
+          'Аналитика (SQL, Amplitude), коммуникация с разработкой и дизайном',
+        ],
+        typicalTasks: [
+          'Поиск точек роста, формулирование гипотез, постановка задач и контроль релизов.',
+        ],
+      },
+      aiImpact: [
+        'ИИ ускоряет анализ отзывов, ресёрч конкурентов и подготовку спецификаций, но продуктовая стратегия остаётся за менеджером.',
+      ],
+      relatedDirections: [
+        { title: 'UI/UX Дизайн', path: '/roadmap/ui-ux' },
+        { title: 'Frontend-разработчик', path: '/roadmap/frontend' },
+      ],
+    },
+  },
+  'data-scientist': {
+    id: 'data-scientist',
+    info: {
+      title: 'Data Scientist',
+      description: {
+        overview: 'Извлечение закономерностей из данных, построение и внедрение моделей машинного обучения.',
+        requiredSkills: [
+          'Python, SQL, статистика и теория вероятностей',
+          'Pandas, Scikit-learn, градиентный бустинг, PyTorch',
+          'Валидация моделей, feature engineering и MLOps',
+        ],
+        typicalTasks: [
+          'Подготовка датасетов, обучение и оценка ML-моделей, внедрение в продакшен.',
+        ],
+      },
+      aiImpact: [
+        'ИИ помогает автоматизировать часть EDA и генерации признаков, усиливая спрос на глубокое понимание данных и бизнес-метрик.',
+      ],
+      relatedDirections: [
+        { title: 'Backend-разработчик (Go)', path: '/roadmap/backend' },
         { title: 'Product Manager', path: '/roadmap/product-manager' },
       ],
     },
@@ -111,7 +166,7 @@ export const ROADMAP_TRACKS: Record<string, TrackConfig> = {
         'ИИ выступает вторым пилотом на стыке фронтенда и бэкенда, повышая скорость выпуска MVP в разы.',
       ],
       relatedDirections: [
-        { title: 'Frontend-разработчик', path: '/roadmap' },
+        { title: 'Frontend-разработчик', path: '/roadmap/frontend' },
         { title: 'Backend Node.js', path: '/roadmap/backend-node' },
       ],
     },
@@ -135,7 +190,7 @@ export const ROADMAP_TRACKS: Record<string, TrackConfig> = {
         'Архитектурные компромиссы и системное мышление становятся главной ценностью инженера на фоне автогенерации кода.',
       ],
       relatedDirections: [
-        { title: 'Frontend-разработчик', path: '/roadmap' },
+        { title: 'Frontend-разработчик', path: '/roadmap/frontend' },
         { title: 'DevOps-инженер', path: '/roadmap/devops' },
       ],
     },
@@ -159,7 +214,7 @@ export const ROADMAP_TRACKS: Record<string, TrackConfig> = {
         'ИИ упрощает перенос веб-логики на мобильные платформы и написание нативных бриджей.',
       ],
       relatedDirections: [
-        { title: 'Frontend-разработчик', path: '/roadmap' },
+        { title: 'Frontend-разработчик', path: '/roadmap/frontend' },
         { title: 'UI/UX Дизайн', path: '/roadmap/ui-ux' },
       ],
     },
@@ -184,7 +239,7 @@ export const ROADMAP_TRACKS: Record<string, TrackConfig> = {
         'ИИ помогает анализировать инциденты и логи, но финальная надежность продакшена зависит от инженера.',
       ],
       relatedDirections: [
-        { title: 'Backend-разработчик', path: '/roadmap/backend' },
+        { title: 'Backend-разработчик (Go)', path: '/roadmap/backend' },
         { title: 'Архитектура веб-систем', path: '/roadmap/architecture' },
       ],
     },
@@ -205,7 +260,7 @@ export function resolveRoadmapTrack(roadmapId?: string): TrackConfig {
         typicalTasks: ['Освоение базовых и продвинутых концепций'],
       },
       aiImpact: ['ИИ дополняет работу специалиста, ускоряя рутинные задачи.'],
-      relatedDirections: [{ title: 'Frontend-разработчик', path: '/roadmap' }],
+      relatedDirections: [{ title: 'Frontend-разработчик', path: '/roadmap/frontend' }],
     },
   };
 }
