@@ -71,7 +71,7 @@ const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
   const [showAuthWarning, setShowAuthWarning] = useState<boolean>(false);
   const [isFavorite, setIsFavorite] = useState<boolean>(false);
   const [isFavoriteLoading, setIsFavoriteLoading] = useState<boolean>(false);
-  const backendSkillIdMapRef = useRef>(new Map());
+  const backendSkillIdMapRef = useRef(new Map<string, number>());
 
   // Синхронизация статуса авторизации при переключении между вкладками
   useEffect(() => {
@@ -103,20 +103,27 @@ const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
   }, [nodes, isFrontendTrack]);
 
   // Синхронизация узлов, статусов и избранного с Go API
+// Синхронизация узлов, статусов и избранного с Go API
   useEffect(() => {
     if (!track.backendId) return;
     let cancelled = false;
     (async () => {
       try {
-        const [details, roadmapsList] = await Promise.all([
+        const [details, rawRoadmaps] = await Promise.all([
           fetchRoadmapById(track.backendId!),
           fetchRoadmaps().catch(() => []),
         ]);
         if (cancelled) return;
 
+        const roadmapsList = Array.isArray(rawRoadmaps)
+          ? rawRoadmaps
+          : Array.isArray((rawRoadmaps as { roadmaps?: unknown })?.roadmaps)
+            ? (rawRoadmaps as { roadmaps: { id: number; is_favorite: boolean }[] }).roadmaps
+            : [];
+
         const summary = roadmapsList.find((r) => r.id === track.backendId);
         if (summary) {
-          setIsFavorite(summary.is_favorite);
+          setIsFavorite(Boolean(summary.is_favorite));
         }
 
         if (!details?.nodes?.length) return;
@@ -151,10 +158,11 @@ const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
           setNodes(mapped.nodes);
           setEdges(mapped.edges);
         }
-      } catch {
-        // При отсутствии связи с сервером используем локальное состояние
+      } catch (err) {
+        console.error('Ошибка синхронизации карты:', err);
       }
-    })();
+      }
+    )();
 
     return () => {
       cancelled = true;
