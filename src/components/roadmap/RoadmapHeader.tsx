@@ -7,6 +7,10 @@ interface RoadmapHeaderProps {
   progressPercent?: number;
   currentLevel?: string;
   isAuthorized?: boolean;
+  isFavorite?: boolean;
+  canFavorite?: boolean;
+  isFavoriteLoading?: boolean;
+  onToggleFavorite?: () => void;
   onExportPDF?: () => void;
 }
 
@@ -31,6 +35,10 @@ export const RoadmapHeader: React.FC<RoadmapHeaderProps> = ({
   progressPercent = 48,
   currentLevel = 'Продвинутый',
   isAuthorized = true,
+  isFavorite = false,
+  canFavorite = false,
+  isFavoriteLoading = false,
+  onToggleFavorite = () => {},
   onExportPDF = () => {},
 }) => {
   const [openStates, setOpenStates] = useState({
@@ -77,6 +85,21 @@ export const RoadmapHeader: React.FC<RoadmapHeaderProps> = ({
             {isAuthorized ? 'Авторизован' : 'Гость (без входа)'}
           </span>
 
+          {canFavorite && (
+            <button
+              type="button"
+              disabled={isFavoriteLoading}
+              onClick={onToggleFavorite}
+              className={`h-10 px-5 rounded-full text-sm font-bold flex items-center gap-2 transition shadow-md cursor-pointer disabled:opacity-60 ${
+                isFavorite
+                  ? 'bg-[#99C3FD] text-[#05131C] hover:brightness-95'
+                  : 'border border-[#99C3FD] bg-[#05131C] text-[#99C3FD] hover:bg-[#99C3FD] hover:text-[#05131C]'
+              }`}
+            >
+              <span>{isFavorite ? '★ В избранном' : '☆ В избранное'}</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onExportPDF}
@@ -87,11 +110,9 @@ export const RoadmapHeader: React.FC<RoadmapHeaderProps> = ({
         </div>
       </div>
 
-      {/* 2. Дешборд: растянут на всю ширину карты, метрики отцентрированы по макету */}
+      {/* 2. Дешборд */}
       <div className="w-full bg-[#FDFCEA] text-black rounded-[20px] px-8 py-4 shadow-lg flex items-center justify-center">
-        {/* Центральный блок ровно по центру плашки */}
         <div className="w-[780px] max-w-full flex items-center divide-x-2 divide-black/20">
-          
           {/* Колонка 1: Мой прогресс */}
           <div className="w-[320px] shrink-0 pr-6 flex flex-col justify-center space-y-1.5">
             <span
@@ -147,7 +168,6 @@ export const RoadmapHeader: React.FC<RoadmapHeaderProps> = ({
               {title}
             </span>
           </div>
-
         </div>
       </div>
 
