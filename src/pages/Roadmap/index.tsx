@@ -129,13 +129,23 @@ const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
         if (!details?.nodes?.length) return;
 
         if (isFrontendTrack) {
+          const backendByExactKey = new Map(
+            details.nodes.map((bn) => [
+              `${bn.name.trim().toLowerCase()}|${bn.pos_x}|${bn.pos_y}`,
+              bn,
+            ])
+          );
           const backendByName = new Map(
             details.nodes.map((bn) => [bn.name.trim().toLowerCase(), bn])
           );
 
+          const findBackendNode = (node: SkillNodeData) =>
+            backendByExactKey.get(`${node.title.trim().toLowerCase()}|${node.x}|${node.y}`) ??
+            backendByName.get(node.title.trim().toLowerCase());
+
           const nextIdMap = new Map<string, number>();
           for (const node of initialFrontendNodes) {
-            const match = backendByName.get(node.title.trim().toLowerCase());
+            const match = findBackendNode(node);
             if (match) {
               nextIdMap.set(node.id, match.id);
             }
@@ -145,7 +155,7 @@ const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
           if (getAuthToken()) {
             setNodes((prevNodes) =>
               prevNodes.map((n) => {
-                const match = backendByName.get(n.title.trim().toLowerCase());
+                const match = findBackendNode(n);
                 return match ? { ...n, status: match.status } : n;
               })
             );
