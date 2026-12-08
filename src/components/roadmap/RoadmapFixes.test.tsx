@@ -3,11 +3,12 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { MiniRoadmapPreview } from '../home/MiniRoadmapPreview';
-import { computeEdgePath } from '../../utils/roadmapEdges';
+import { computeEdgePath, mapBackendNodesToCanvas } from '../../utils/roadmapEdges';
 import { RoadmapHeader } from './RoadmapHeader';
 import { RoadmapFooterRecommendations } from './RoadmapFooterRecommendations';
 import { initialFrontendNodes, frontendDirectionInfo } from '../../data/frontendRoadmapData';
 import { resolveRoadmapTrack } from '../../data/roadmapTracks';
+import { initialFavoriteMaps, initialStartedMaps } from '../../data/achievementsData';
 import { ProjectDetailPage } from '../../pages/Projects/ProjectDetail';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -115,7 +116,8 @@ describe('Roadmap, Home Mini-Map & Project CTA Fixes', () => {
     expect(container.querySelector('a[href="/roadmap/architecture"]')).not.toBeNull();
     expect(container.querySelector('a[href="/roadmap/mobile"]')).not.toBeNull();
 
-    expect(resolveRoadmapTrack('backend').backendId).toBe(2);
+    expect(resolveRoadmapTrack('backend').backendId).toBe(1);
+    expect(resolveRoadmapTrack('frontend').backendId).toBe(2);
     expect(resolveRoadmapTrack('ui-ux').info.title).toBe('UI/UX Дизайн');
     expect(resolveRoadmapTrack(undefined).id).toBe('frontend');
   });
@@ -154,5 +156,96 @@ describe('Roadmap, Home Mini-Map & Project CTA Fixes', () => {
       });
       expect(container.textContent).toContain('Приступить к выполнению');
     }
+  });
+
+  it('mapBackendNodesToCanvas builds edges from backend dependencies and falls back cleanly', () => {
+    const { nodes, edges } = mapBackendNodesToCanvas([
+      {
+        id: 10,
+        name: 'Основы CS',
+        description: 'Алгоритмы',
+        difficulty: 'beginner',
+        pos_x: 100,
+        pos_y: 100,
+        status: 'completed',
+        dependencies: [],
+        tags: ['теория'],
+      },
+      {
+        id: 20,
+        name: 'Базы данных',
+        description: 'SQL',
+        difficulty: 'beginner',
+        pos_x: 400,
+        pos_y: 100,
+        status: 'in_progress',
+        dependencies: [10],
+        tags: ['архитектура и данные'],
+      },
+      {
+        id: 40,
+        name: 'Docker',
+        description: 'Контейнеры',
+        difficulty: 'advanced',
+        pos_x: 400,
+        pos_y: 280,
+        status: 'not_started',
+        dependencies: [],
+        tags: ['Docker'],
+      },
+      {
+        id: 50,
+        name: 'gRPC и микросервисы',
+        description: 'Protobuf',
+        difficulty: 'deep',
+        pos_x: 700,
+        pos_y: 280,
+        status: 'not_started',
+        dependencies: [20, 40],
+      },
+    ]);
+
+    expect(nodes[0].isRoot).toBe(true);
+    expect(nodes[0].labelPosition).toBe('bottom'); // pos_y < 140 avoids top zone labels
+    expect(nodes[0].category).toBe('теория');
+    expect(nodes[2].isRoot).toBe(true); // Docker has no dependencies
+    expect(nodes[2].category).toBe('программирование'); // unknown tag falls back safely
+    expect(nodes[3].prerequisites).toEqual(['Базы данных', 'Docker']);
+    expect(edges.map((e) => `${e.source}->${e.target}`)).toEqual([
+      'db-10->db-20',
+      'db-20->db-50',
+      'db-40->db-50',
+    ]);
+
+    const fallback = mapBackendNodesToCanvas([
+      {
+        id: 1,
+        name: 'Шаг 1',
+        description: 'Один',
+        difficulty: 'beginner',
+        pos_x: 100,
+        pos_y: 200,
+        status: 'not_started',
+      },
+      {
+        id: 2,
+        name: 'Шаг 2',
+        description: 'Два',
+        difficulty: 'advanced',
+        pos_x: 300,
+        pos_y: 300,
+        status: 'not_started',
+      },
+    ]);
+    expect(fallback.edges.map((e) => `${e.source}->${e.target}`)).toEqual(['db-1->db-2']);
+  });
+
+  it('profile initial roadmaps link to their respective roadmap tracks', () => {
+    const allMaps = [...initialStartedMaps, ...initialFavoriteMaps];
+    for (const map of allMaps) {
+      expect(map.path).toBe(`/roadmap/${map.id}`);
+    }
+    expect(resolveRoadmapTrack('1').id).toBe('backend');
+    expect(resolveRoadmapTrack('2').id).toBe('frontend');
   });
 });

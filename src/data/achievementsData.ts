@@ -22,19 +22,19 @@ export const initialStartedMaps: UserRoadmapProgress[] = [
     id: 'frontend',
     title: 'Frontend-разработчик',
     progress: 48,
-    path: '/roadmap',
+    path: '/roadmap/frontend',
   },
   {
     id: 'backend',
     title: 'Backend-разработчик',
     progress: 100,
-    path: '/roadmap',
+    path: '/roadmap/backend',
   },
   {
     id: 'data-scientist',
     title: 'Data Scientist',
     progress: 100,
-    path: '/roadmap',
+    path: '/roadmap/data-scientist',
   },
 ];
 
@@ -43,13 +43,13 @@ export const initialFavoriteMaps: UserRoadmapProgress[] = [
     id: 'frontend',
     title: 'Frontend-разработчик',
     progress: 48,
-    path: '/roadmap',
+    path: '/roadmap/frontend',
   },
   {
     id: 'backend',
     title: 'Backend-разработчик',
     progress: 100,
-    path: '/roadmap',
+    path: '/roadmap/backend',
   },
 ];
 

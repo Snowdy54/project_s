@@ -159,7 +159,7 @@ export const ProfilePage: React.FC = () => {
             id: String(m.id),
             title: m.title,
             progress: m.progress_percent,
-            path: '/roadmap',
+            path: `/roadmap/${m.id}`,
           }))
         );
 
@@ -167,7 +167,7 @@ export const ProfilePage: React.FC = () => {
           id: String(m.id),
           title: m.title,
           progress: m.progress_percent,
-          path: '/roadmap',
+          path: `/roadmap/${m.id}`,
         }));
         setFavoriteMaps(mappedFavorites);
         setStorageItem(STORAGE_KEYS.FAVORITES, mappedFavorites);

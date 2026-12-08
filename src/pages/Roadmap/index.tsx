@@ -6,6 +6,7 @@ import {
 } from '../../data/frontendRoadmapData';
 import { resolveRoadmapTrack, type TrackConfig } from '../../data/roadmapTracks';
 import type { SkillNodeData, SkillEdgeData, NodeStatus } from '../../types/roadmap';
+import { mapBackendNodesToCanvas } from '../../utils/roadmapEdges';
 import { RoadmapHeader } from '../../components/roadmap/RoadmapHeader';
 import { RoadmapCanvas } from '../../components/roadmap/RoadmapCanvas';
 import { SkillModal } from '../../components/roadmap/SkillModal';
@@ -14,7 +15,13 @@ import { RoadmapFooterRecommendations } from '../../components/roadmap/RoadmapFo
 import { Footer } from '../../components/layout/Footer';
 
 import { STORAGE_KEYS, getStorageItem, setStorageItem, getAuthToken } from '../../utils/storage';
-import { fetchRoadmapById, updateSkillStatus, type BackendRoadmapNode } from '../../utils/api';
+import {
+  fetchRoadmapById,
+  fetchRoadmaps,
+  addFavoriteRoadmap,
+  removeFavoriteRoadmap,
+  updateSkillStatus,
+} from '../../utils/api';
 
 function buildInitialFrontendNodes(): SkillNodeData[] {
   const saved = getStorageItem<SkillNodeData[] | null>(STORAGE_KEYS.ROADMAP_NODES, null);
@@ -27,34 +34,6 @@ function buildInitialFrontendNodes(): SkillNodeData[] {
   }));
 }
 
-function mapBackendNodesToCanvas(backendNodes: BackendRoadmapNode[]): {
-  nodes: SkillNodeData[];
-  edges: SkillEdgeData[];
-} {
-  const nodes: SkillNodeData[] = backendNodes.map((bn, idx) => ({
-    id: `db-${bn.id}`,
-    title: bn.name,
-    category: 'программирование',
-    difficulty: bn.difficulty,
-    status: bn.status,
-    x: bn.pos_x || 160 + idx * 200,
-    y: bn.pos_y || (idx % 2 === 0 ? 220 : 360),
-    labelPosition: idx % 2 === 0 ? 'top' : 'bottom',
-    isRoot: idx === 0,
-    description: bn.description || bn.name,
-    prerequisites: idx > 0 ? [backendNodes[idx - 1].name] : [],
-    resources: [],
-  }));
-
-  const edges: SkillEdgeData[] = backendNodes.slice(1).map((bn, idx) => ({
-    id: `db-e-${backendNodes[idx].id}-${bn.id}`,
-    source: `db-${backendNodes[idx].id}`,
-    target: `db-${bn.id}`,
-  }));
-
-  return { nodes, edges };
-}
-
 const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
   const isFrontendTrack = track.id === 'frontend';
 
@@ -62,7 +41,9 @@ const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
     getStorageItem(STORAGE_KEYS.AUTH, true)
   );
   const [showAuthWarning, setShowAuthWarning] = useState<boolean>(false);
-  const backendSkillIdMapRef = useRef<Map<string, number>>(new Map());
+  const [isFavorite, setIsFavorite] = useState<boolean>(false);
+  const [isFavoriteLoading, setIsFavoriteLoading] = useState<boolean>(false);
+  const backendSkillIdMapRef = useRef(new Map<string, number>());
 
   // Синхронизация статуса авторизации при переключении между вкладками
   useEffect(() => {
@@ -93,23 +74,49 @@ const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
     }
   }, [nodes, isFrontendTrack]);
 
-  // Синхронизация узлов и статусов с Go API (/api/roadmaps/{id})
+  // Синхронизация узлов, статусов и избранного с Go API
   useEffect(() => {
     if (!track.backendId) return;
     let cancelled = false;
     (async () => {
       try {
-        const details = await fetchRoadmapById(track.backendId!);
-        if (cancelled || !details?.nodes?.length) return;
+        const [details, rawRoadmaps] = await Promise.all([
+          fetchRoadmapById(track.backendId!),
+          fetchRoadmaps().catch(() => []),
+        ]);
+        if (cancelled) return;
+
+        const roadmapsList = Array.isArray(rawRoadmaps)
+          ? rawRoadmaps
+          : Array.isArray((rawRoadmaps as { roadmaps?: unknown })?.roadmaps)
+            ? (rawRoadmaps as { roadmaps: { id: number; is_favorite: boolean }[] }).roadmaps
+            : [];
+
+        const summary = roadmapsList.find((r) => r.id === track.backendId);
+        if (summary) {
+          setIsFavorite(Boolean(summary.is_favorite));
+        }
+
+        if (!details?.nodes?.length) return;
 
         if (isFrontendTrack) {
+          const backendByExactKey = new Map(
+            details.nodes.map((bn) => [
+              `${bn.name.trim().toLowerCase()}|${bn.pos_x}|${bn.pos_y}`,
+              bn,
+            ])
+          );
           const backendByName = new Map(
             details.nodes.map((bn) => [bn.name.trim().toLowerCase(), bn])
           );
 
+          const findBackendNode = (node: SkillNodeData) =>
+            backendByExactKey.get(`${node.title.trim().toLowerCase()}|${node.x}|${node.y}`) ??
+            backendByName.get(node.title.trim().toLowerCase());
+
           const nextIdMap = new Map<string, number>();
           for (const node of initialFrontendNodes) {
-            const match = backendByName.get(node.title.trim().toLowerCase());
+            const match = findBackendNode(node);
             if (match) {
               nextIdMap.set(node.id, match.id);
             }
@@ -119,7 +126,7 @@ const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
           if (getAuthToken()) {
             setNodes((prevNodes) =>
               prevNodes.map((n) => {
-                const match = backendByName.get(n.title.trim().toLowerCase());
+                const match = findBackendNode(n);
                 return match ? { ...n, status: match.status } : n;
               })
             );
@@ -132,8 +139,8 @@ const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
           setNodes(mapped.nodes);
           setEdges(mapped.edges);
         }
-      } catch {
-        // При отсутствии связи с сервером используем локальное состояние
+      } catch (err) {
+        console.error('Ошибка синхронизации карты:', err);
       }
     })();
 
@@ -155,19 +162,45 @@ const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
       ? 'Продвинутый'
       : 'Углубленный';
 
+  const handleToggleFavorite = async () => {
+    if (!isAuthorized || !getAuthToken()) {
+      setShowAuthWarning(true);
+      return;
+    }
+    if (!track.backendId || isFavoriteLoading) return;
+
+    setIsFavoriteLoading(true);
+    try {
+      if (isFavorite) {
+        await removeFavoriteRoadmap(track.backendId);
+        setIsFavorite(false);
+      } else {
+        await addFavoriteRoadmap(track.backendId);
+        setIsFavorite(true);
+      }
+    } catch {
+      // Оставляем прежнее состояние при ошибке сервера
+    } finally {
+      setIsFavoriteLoading(false);
+    }
+  };
+
   const handleStatusChange = (nodeId: string, newStatus: NodeStatus) => {
     if (!isAuthorized) {
       setShowAuthWarning(true);
       return;
     }
 
-    let finalStatus: NodeStatus = newStatus;
+    const currentNode = nodes.find((n) => n.id === nodeId);
+    if (!currentNode) return;
+
+    const finalStatus: NodeStatus =
+      currentNode.status === newStatus ? 'not_started' : newStatus;
+
     setNodes((prevNodes) =>
       prevNodes.map((n) => {
         if (n.id === nodeId) {
-          const updatedStatus = n.status === newStatus ? 'not_started' : newStatus;
-          finalStatus = updatedStatus;
-          const updatedNode = { ...n, status: updatedStatus };
+          const updatedNode = { ...n, status: finalStatus };
           if (selectedNode && selectedNode.id === nodeId) {
             setSelectedNode(updatedNode);
           }
@@ -202,6 +235,10 @@ const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
           progressPercent={progressPercent}
           currentLevel={currentLevel}
           isAuthorized={isAuthorized}
+          isFavorite={isFavorite}
+          canFavorite={Boolean(track.backendId)}
+          isFavoriteLoading={isFavoriteLoading}
+          onToggleFavorite={handleToggleFavorite}
           onExportPDF={handleExportPDF}
         />
 
