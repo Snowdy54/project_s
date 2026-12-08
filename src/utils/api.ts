@@ -108,6 +108,8 @@ export interface BackendRoadmapNode {
   pos_x: number;
   pos_y: number;
   status: 'not_started' | 'in_progress' | 'completed' | 'skipped';
+  dependencies?: number[];
+  tags?: string[];
 }
 
 export interface BackendRoadmapDetails {

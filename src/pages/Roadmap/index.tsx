@@ -6,6 +6,7 @@ import {
 } from '../../data/frontendRoadmapData';
 import { resolveRoadmapTrack, type TrackConfig } from '../../data/roadmapTracks';
 import type { SkillNodeData, SkillEdgeData, NodeStatus } from '../../types/roadmap';
+import { mapBackendNodesToCanvas } from '../../utils/roadmapEdges';
 import { RoadmapHeader } from '../../components/roadmap/RoadmapHeader';
 import { RoadmapCanvas } from '../../components/roadmap/RoadmapCanvas';
 import { SkillModal } from '../../components/roadmap/SkillModal';
@@ -20,7 +21,6 @@ import {
   addFavoriteRoadmap,
   removeFavoriteRoadmap,
   updateSkillStatus,
-  type BackendRoadmapNode,
 } from '../../utils/api';
 
 function buildInitialFrontendNodes(): SkillNodeData[] {
@@ -32,34 +32,6 @@ function buildInitialFrontendNodes(): SkillNodeData[] {
     ...n,
     status: statusById.get(n.id) ?? n.status,
   }));
-}
-
-function mapBackendNodesToCanvas(backendNodes: BackendRoadmapNode[]): {
-  nodes: SkillNodeData[];
-  edges: SkillEdgeData[];
-} {
-  const nodes: SkillNodeData[] = backendNodes.map((bn, idx) => ({
-    id: `db-${bn.id}`,
-    title: bn.name,
-    category: 'программирование',
-    difficulty: bn.difficulty,
-    status: bn.status,
-    x: bn.pos_x || 160 + idx * 200,
-    y: bn.pos_y || (idx % 2 === 0 ? 220 : 360),
-    labelPosition: idx % 2 === 0 ? 'top' : 'bottom',
-    isRoot: idx === 0,
-    description: bn.description || bn.name,
-    prerequisites: idx > 0 ? [backendNodes[idx - 1].name] : [],
-    resources: [],
-  }));
-
-  const edges: SkillEdgeData[] = backendNodes.slice(1).map((bn, idx) => ({
-    id: `db-e-${backendNodes[idx].id}-${bn.id}`,
-    source: `db-${backendNodes[idx].id}`,
-    target: `db-${bn.id}`,
-  }));
-
-  return { nodes, edges };
 }
 
 const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
@@ -103,7 +75,6 @@ const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
   }, [nodes, isFrontendTrack]);
 
   // Синхронизация узлов, статусов и избранного с Go API
-// Синхронизация узлов, статусов и избранного с Go API
   useEffect(() => {
     if (!track.backendId) return;
     let cancelled = false;
@@ -171,8 +142,7 @@ const RoadmapTrackView: React.FC<{ track: TrackConfig }> = ({ track }) => {
       } catch (err) {
         console.error('Ошибка синхронизации карты:', err);
       }
-      }
-    )();
+    })();
 
     return () => {
       cancelled = true;

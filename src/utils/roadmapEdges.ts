@@ -1,4 +1,79 @@
-import type { SkillNodeData } from '../types/roadmap';
+import type {
+  NodeCategory,
+  SkillEdgeData,
+  SkillNodeData,
+} from '../types/roadmap';
+import type { BackendRoadmapNode } from './api';
+
+const VALID_NODE_CATEGORIES = new Set<NodeCategory>([
+  'теория',
+  'верстка',
+  'программирование',
+  'инструменты',
+  'фреймворки',
+  'архитектура и данные',
+  'качество кода',
+]);
+
+function normalizeNodeCategory(tags?: string[]): NodeCategory {
+  const first = tags?.[0]?.trim().toLowerCase() as NodeCategory | undefined;
+  return first && VALID_NODE_CATEGORIES.has(first) ? first : 'программирование';
+}
+
+export function mapBackendNodesToCanvas(backendNodes: BackendRoadmapNode[]): {
+  nodes: SkillNodeData[];
+  edges: SkillEdgeData[];
+} {
+  const nodeById = new Map(backendNodes.map((bn) => [bn.id, bn]));
+  const hasExplicitDeps = backendNodes.some(
+    (bn) => Array.isArray(bn.dependencies) && bn.dependencies.length > 0
+  );
+
+  const nodes: SkillNodeData[] = backendNodes.map((bn, idx) => {
+    const y = bn.pos_y || (idx % 2 === 0 ? 220 : 360);
+    const deps = Array.isArray(bn.dependencies) ? bn.dependencies : [];
+    const prerequisites = hasExplicitDeps
+      ? deps
+          .map((depId) => nodeById.get(depId)?.name)
+          .filter((name): name is string => Boolean(name))
+      : idx > 0
+        ? [backendNodes[idx - 1].name]
+        : [];
+
+    return {
+      id: `db-${bn.id}`,
+      title: bn.name,
+      category: normalizeNodeCategory(bn.tags),
+      difficulty: bn.difficulty,
+      status: bn.status,
+      x: bn.pos_x || 160 + idx * 200,
+      y,
+      labelPosition: y < 140 ? 'bottom' : idx % 2 === 0 ? 'top' : 'bottom',
+      isRoot: hasExplicitDeps ? deps.length === 0 : idx === 0,
+      description: bn.description || bn.name,
+      prerequisites,
+      resources: [],
+    };
+  });
+
+  const edges: SkillEdgeData[] = hasExplicitDeps
+    ? backendNodes.flatMap((bn) =>
+        (bn.dependencies ?? [])
+          .filter((depId) => nodeById.has(depId))
+          .map((depId) => ({
+            id: `db-e-${depId}-${bn.id}`,
+            source: `db-${depId}`,
+            target: `db-${bn.id}`,
+          }))
+      )
+    : backendNodes.slice(1).map((bn, idx) => ({
+        id: `db-e-${backendNodes[idx].id}-${bn.id}`,
+        source: `db-${backendNodes[idx].id}`,
+        target: `db-${bn.id}`,
+      }));
+
+  return { nodes, edges };
+}
 
 export function computeEdgePath(
   source: Pick<SkillNodeData, 'id' | 'x' | 'y'>,
